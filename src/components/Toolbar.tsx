@@ -1,9 +1,10 @@
 import { pad } from '../lib/xlsx.ts'
 import type { Book, Sheet, SplitOptions } from '../lib/types.ts'
 import FileButton from './FileButton.tsx'
+import Icon from './Icon.tsx'
 import SplitSettings from './SplitSettings.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
-import { button, muted, select } from './ui.ts'
+import { button, iconButton, kbd, modKey, muted, select } from './ui.ts'
 
 export interface ScreenRef {
   sh: Sheet
@@ -19,6 +20,7 @@ interface Props {
   status: string
   split: SplitOptions
   onSplit: (split: SplitOptions) => void
+  onSearch: () => void
 }
 
 export default function Toolbar({
@@ -30,6 +32,7 @@ export default function Toolbar({
   status,
   split,
   onSplit,
+  onSearch,
 }: Props) {
   const current = screens[pos] as ScreenRef | undefined
   const abas = book ? book.sheets.filter((sh) => sh.blocks.length) : []
@@ -70,25 +73,40 @@ export default function Toolbar({
           </select>
           <button
             type="button"
-            className={button}
+            className={iconButton}
             disabled={pos === 0}
             onClick={() => onPos(pos - 1)}
-            title="Tela anterior"
+            title="Tela anterior (←)"
             aria-label="Tela anterior"
+            aria-keyshortcuts="ArrowLeft"
           >
-            ←
+            <Icon name="left" />
           </button>
           <button
             type="button"
-            className={button}
+            className={iconButton}
             disabled={pos === screens.length - 1}
             onClick={() => onPos(pos + 1)}
-            title="Próxima tela"
+            title="Próxima tela (→)"
             aria-label="Próxima tela"
+            aria-keyshortcuts="ArrowRight"
           >
-            →
+            <Icon name="right" />
           </button>
         </nav>
+      )}
+
+      {current && (
+        <button
+          type="button"
+          className={button}
+          onClick={onSearch}
+          aria-keyshortcuts="Control+K Meta+K /"
+        >
+          <Icon name="search" />
+          Buscar
+          <kbd className={kbd}>{`${modKey} K`}</kbd>
+        </button>
       )}
 
       <output className={`ml-auto text-[13px] ${muted}`}>{status}</output>

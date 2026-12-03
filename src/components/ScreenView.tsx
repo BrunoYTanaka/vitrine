@@ -13,17 +13,37 @@ interface Props {
   book: Book
   sheet: Sheet
   index: number
+  /** Linha a mostrar e destacar (vinda da busca); `n` muda a cada pedido para repetir o efeito. */
+  focus?: { r: number; n: number }
 }
 
-export default function ScreenView({ book, sheet, index }: Props) {
+export default function ScreenView({ book, sheet, index, focus }: Props) {
   const block = sheet.blocks[index]
   const grid = useMemo(() => buildGrid(book, sheet, block), [book, sheet, block])
   const [zoom, setZoom] = useState<string | null>(null)
   const title = block.name || 'sem nome'
+  const headRef = useRef<HTMLDivElement>(null)
+  const [flash, setFlash] = useState<number | null>(null)
+
+  // ao trocar de tela volta ao topo; vindo da busca, rola até a linha e a destaca
+  useEffect(() => {
+    const main = headRef.current?.closest('main')
+    const row = focus && main?.querySelector(`tr[data-row="${focus.r}"]`)
+    if (row) {
+      row.scrollIntoView({ block: 'center' })
+      setFlash(focus.r)
+      const t = setTimeout(() => setFlash(null), 2500)
+      return () => clearTimeout(t)
+    }
+    main?.scrollTo({ top: 0, left: 0 })
+  }, [sheet, index, focus])
 
   return (
     <>
-      <div className="sticky left-0 flex max-w-[calc(100vw-40px)] flex-wrap items-center gap-2.5 pt-4.5 pb-3.5">
+      <div
+        ref={headRef}
+        className="sticky left-0 flex max-w-[calc(100vw-40px)] flex-wrap items-center gap-2.5 pt-4.5 pb-3.5"
+      >
         <h2 className="text-xl font-semibold">
           <span className={`font-normal ${muted}`}>{sheet.name} › </span>
           {title}
@@ -67,7 +87,11 @@ export default function ScreenView({ book, sheet, index }: Props) {
           </thead>
           <tbody>
             {grid.body.map((row) => (
-              <tr key={row.r} className="group">
+              <tr
+                key={row.r}
+                data-row={row.r}
+                className={`group ${flash === row.r ? '[&>td]:bg-yellow-100! dark:[&>td]:bg-yellow-500/25!' : ''}`}
+              >
                 <td className={`${cellBase} ${numCell} z-10 group-last:border-b-0 ${muted}`}>
                   {row.r}
                 </td>

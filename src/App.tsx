@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import EmptyState from './components/EmptyState.tsx'
 import NoScreens from './components/NoScreens.tsx'
+import SearchDialog from './components/SearchDialog.tsx'
 import ScreenView from './components/ScreenView.tsx'
 import Toolbar, { type ScreenRef } from './components/Toolbar.tsx'
+import { buildIndex } from './lib/search.ts'
 import { loadSplit, saveSplit } from './lib/settings.ts'
 import type { Book, SplitOptions } from './lib/types.ts'
 import { loadBook, resplit } from './lib/xlsx.ts'
@@ -13,6 +15,8 @@ export default function App() {
   const [split, setSplitState] = useState<SplitOptions>(loadSplit)
   const [pos, setPos] = useState(0)
   const [dragging, setDragging] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [focus, setFocus] = useState<{ r: number; n: number }>()
 
   const open = useCallback(async (file: File | undefined) => {
     if (!file) return
@@ -64,6 +68,39 @@ export default function App() {
     [book],
   )
   const current = screens[pos] as ScreenRef | undefined
+  const index = useMemo(() => (searching ? buildIndex(screens) : []), [searching, screens])
+
+  const go = useCallback(
+    (p: number) => {
+      if (p < 0 || p >= screens.length) return
+      setPos(p)
+      setFocus(undefined)
+    },
+    [screens.length],
+  )
+
+  // atalhos: Ctrl/⌘+K ou "/" abrem a busca; ← e → trocam de tela (fora de campos de texto)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!screens.length || e.defaultPrevented) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearching(true)
+        return
+      }
+      const t = e.target as HTMLElement
+      const typing = t.closest('input, textarea, select, [contenteditable="true"]')
+      if (typing || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))
+        return
+      if (e.key === '/') {
+        e.preventDefault()
+        setSearching(true)
+      } else if (e.key === 'ArrowLeft') go(pos - 1)
+      else if (e.key === 'ArrowRight') go(pos + 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [screens.length, pos, go])
   const total = `${screens.length} ${screens.length === 1 ? 'tela' : 'telas'}`
   const status = message || (loaded ? `${loaded.fileName} · ${total}` : '')
 
@@ -73,21 +110,35 @@ export default function App() {
         book={book}
         screens={screens}
         pos={pos}
-        onPos={setPos}
+        onPos={go}
         onFile={open}
         status={status}
         split={split}
         onSplit={setSplit}
+        onSearch={() => setSearching(true)}
       />
       <main className="overflow-auto px-5 pb-10">
         {book && current ? (
-          <ScreenView book={book} sheet={current.sh} index={current.i} />
+          <ScreenView book={book} sheet={current.sh} index={current.i} focus={focus} />
         ) : book ? (
           <NoScreens split={split} onSplit={setSplit} />
         ) : (
           <EmptyState dragging={dragging} onFile={open} />
         )}
       </main>
+      <SearchDialog
+        open={searching}
+        onClose={() => setSearching(false)}
+        index={index}
+        titleOf={(p) => {
+          const s = screens[p]
+          return `${s.sh.name} › ${s.sh.blocks[s.i].name || 'sem nome'}`
+        }}
+        onPick={(h) => {
+          setPos(h.pos)
+          setFocus(h.title ? undefined : { r: h.r, n: Date.now() })
+        }}
+      />
     </div>
   )
 }
