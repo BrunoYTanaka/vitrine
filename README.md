@@ -6,9 +6,12 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Vitest](https://img.shields.io/badge/testes-Vitest-6e9f18?logo=vitest&logoColor=white)](https://vitest.dev)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+[![Site](https://img.shields.io/badge/site-vitrine--xi--five.vercel.app-000?logo=vercel)](https://vitrine-xi-five.vercel.app)
 [![100% no navegador](https://img.shields.io/badge/100%25-no_navegador-0f172a)](#só-visualiza-não-altera-nada)
 
 Visualizador de planilhas .xlsx, tela por tela.
+
+**Acesse:** https://vitrine-xi-five.vercel.app
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/tela-escuro.png">
