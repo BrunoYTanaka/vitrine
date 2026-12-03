@@ -1,6 +1,19 @@
 # Vitrine
 
+[![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)](https://vite.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Vitest](https://img.shields.io/badge/testes-Vitest-6e9f18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+[![100% no navegador](https://img.shields.io/badge/100%25-no_navegador-0f172a)](#só-visualiza-não-altera-nada)
+
 Visualizador de planilhas .xlsx, tela por tela.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tela-escuro.png">
+  <img alt="Tela inicial do Vitrine, com o botão Abrir planilha e os controles de tema" src="docs/tela-claro.png">
+</picture>
 
 Abre uma planilha (.xlsx) no navegador, mostra cada tela com seus dados e imagens e baixa um .xlsx só da tela escolhida. O arquivo é lido localmente e não sai do
 computador.
