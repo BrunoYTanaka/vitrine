@@ -1,4 +1,5 @@
-import type { Block, Book, Sheet } from './types.ts'
+import { condStyle } from './styles.ts'
+import type { Block, Book, Cell, CellStyle, Sheet } from './types.ts'
 
 const MIN_COL = 70
 const MAX_COL = 520
@@ -17,6 +18,8 @@ export interface GridCell {
   rowSpan: number
   text: string
   pics: GridPic[]
+  /** Aparência da célula (estilo próprio, da linha ou da coluna, mais formatação condicional). */
+  style?: CellStyle
 }
 
 export interface GridRow {
@@ -37,8 +40,9 @@ export interface Grid {
  * (flutuantes e dentro de célula) já posicionadas na célula onde estão presas.
  */
 export function buildGrid(
-  book: Pick<Book, 'vm2rid' | 'richMedia'>,
-  sh: Pick<Sheet, 'cells' | 'anchors' | 'merges' | 'widths'>,
+  book: Pick<Book, 'vm2rid' | 'richMedia'> & Partial<Pick<Book, 'styles' | 'dxfs'>>,
+  sh: Pick<Sheet, 'cells' | 'anchors' | 'merges' | 'widths'> &
+    Partial<Pick<Sheet, 'colStyles' | 'rowStyles' | 'condRules'>>,
   b: Pick<Block, 'lo' | 'hi'>,
 ): Grid {
   const imgs = new Map<string, GridPic[]>()
@@ -72,6 +76,17 @@ export function buildGrid(
       for (let c = m.c1; c <= m.c2; c++) if (r !== m.r1 || c !== m.c1) covered.add(`${r},${c}`)
   }
 
+  // como no Excel: estilo da célula, senão o da linha, senão o da coluna
+  const styleOf = (r: number, c: number, cell: Cell | undefined): CellStyle | undefined => {
+    const s = cell?.s ?? sh.rowStyles?.[r] ?? sh.colStyles?.[c]
+    const base = s === undefined ? undefined : book.styles?.[s]
+    const cond = sh.condRules?.length
+      ? condStyle(sh.condRules, book.dxfs ?? [], r, c, sh.cells)
+      : undefined
+    const st = cond ? { ...base, ...cond } : base
+    return st && Object.keys(st).length ? st : undefined
+  }
+
   const rows: GridRow[] = []
   for (let r = b.lo; r <= b.hi; r++) {
     const cells: GridCell[] = []
@@ -89,6 +104,7 @@ export function buildGrid(
         rowSpan: m ? m.r2 - m.r1 + 1 : 1,
         text,
         pics,
+        style: styleOf(r, c, cell),
       })
     }
     rows.push({ r, cells })

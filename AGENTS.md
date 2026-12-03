@@ -32,6 +32,8 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
 - `src/lib/xlsx.ts`: `loadBook` (lê a pasta de trabalho e acha as telas) e `buildXlsx` (gera o
   .xlsx de uma tela).
 - `src/lib/grid.ts`: monta a grade exibida (mesclagens, imagens na célula certa).
+- `src/lib/styles.ts`: cores e fontes da planilha (`styles.xml` + tema, com o tom das cores de
+  tema) e formatação condicional `cellIs`, aplicadas na grade.
 - `src/lib/search.ts`: índice e busca global (títulos de tela e texto de células, sem acento e
   sem caixa). Atalhos em `App.tsx`: Ctrl/⌘+K ou `/` abrem a busca, Shift+← / Shift+→ trocam de tela (seta sozinha rola a página).
 - `src/lib/types.ts`: tipos do domínio (`Book`, `Sheet`, `Block`, `Cell`…).
@@ -49,6 +51,10 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
 - Mudar a divisão chama `resplit`, que refaz as telas sem reler o arquivo.
 - A primeira linha da tela vira o cabeçalho fixo da tabela. Imagem presa nela desce para a 1ª linha de
   dados, e mesclagem que desce dela é ignorada na exibição.
+- Estilo exibido: o da célula (`s`), senão o da linha (`customFormat`), senão o da coluna; a
+  formatação condicional vem por cima. Texto preto e fundo branco padrão são ignorados para a
+  tabela seguir o tema claro/escuro; com fundo e sem cor de texto, o texto fica preto (como no
+  Excel). Só regras `cellIs` são avaliadas, com referência relativa ao canto do 1º intervalo.
 - Há dois tipos de imagem: **flutuantes** (`xl/drawings`, presas pela linha `<xdr:from>`) e
   **dentro de célula** (rich data: `vm` → `metadata.xml` → `rdrichvalue.xml` →
   `richValueRel.xml`). Toda mudança precisa tratar os dois.

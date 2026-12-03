@@ -28,6 +28,31 @@ export interface Cell {
   text: string
   /** Índice (1-based) de metadado de valor: célula com imagem embutida. */
   vm?: number
+  /** Índice do estilo (`s`) em `Book.styles`. */
+  s?: number
+}
+
+/** Aparência de uma célula, já resolvida a partir de `styles.xml` (cores em `#RRGGBB`). */
+export interface CellStyle {
+  bg?: string
+  color?: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
+  align?: string
+  valign?: string
+}
+
+/** Regra `cellIs` de formatação condicional. */
+export interface CondRule {
+  ranges: Merge[]
+  op: string
+  formulas: string[]
+  /** Índice em `Book.dxfs`. */
+  dxf: number
+  priority: number
+  stop: boolean
 }
 
 export interface Merge {
@@ -66,6 +91,10 @@ export interface Sheet {
   merges: Merge[]
   /** Largura em px por coluna (1-based). */
   widths: Record<number, number>
+  /** Estilo padrão por coluna e por linha (para células sem estilo próprio). */
+  colStyles: Record<number, number>
+  rowStyles: Record<number, number>
+  condRules: CondRule[]
   anchors: Anchor[]
   blocks: Block[]
 }
@@ -80,6 +109,10 @@ export interface Book {
   vm2rid: Record<number, string>
   /** rId em richValueRel -> caminho da imagem. */
   richMedia: Record<string, string>
+  /** Estilo de cada `s` de célula (cellXfs). */
+  styles: CellStyle[]
+  /** Estilo de cada formatação condicional (dxfs). */
+  dxfs: CellStyle[]
 }
 
 /** Como a planilha é dividida em telas. */

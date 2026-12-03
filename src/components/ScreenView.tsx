@@ -1,12 +1,26 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { buildGrid } from '../lib/grid.ts'
-import type { Block, Book, Sheet } from '../lib/types.ts'
+import type { Block, Book, CellStyle, Sheet } from '../lib/types.ts'
 import { buildXlsx, mime, pad, safe } from '../lib/xlsx.ts'
 import { muted, primaryButton } from './ui.ts'
 
 const NUM_COL = 52
 const cellBase =
   'border-r border-b border-slate-200 px-2.5 py-2 text-left align-top whitespace-pre-wrap [overflow-wrap:anywhere] last:border-r-0 dark:border-slate-800'
+/** Estilo da planilha como CSS. Fundo sem cor de texto fica com o preto automático do Excel. */
+const css = (st: CellStyle | undefined): CSSProperties | undefined =>
+  st && {
+    backgroundColor: st.bg,
+    color: st.color ?? (st.bg ? '#000000' : undefined),
+    fontWeight: st.bold ? 700 : undefined,
+    fontStyle: st.italic ? 'italic' : undefined,
+    textDecorationLine:
+      [st.underline && 'underline', st.strike && 'line-through'].filter(Boolean).join(' ') ||
+      undefined,
+    textAlign: st.align as CSSProperties['textAlign'],
+    verticalAlign: st.valign,
+  }
+
 const numCell = 'sticky left-0 text-right tabular-nums bg-slate-100 dark:bg-slate-800'
 
 interface Props {
@@ -78,6 +92,7 @@ export default function ScreenView({ book, sheet, index, focus }: Props) {
                 <th
                   key={cell.c}
                   colSpan={cell.colSpan}
+                  style={css(cell.style)}
                   className={`${cellBase} sticky top-0 z-20 bg-slate-100 text-xs font-semibold tracking-wide uppercase dark:bg-slate-800`}
                 >
                   {cell.text}
@@ -100,6 +115,7 @@ export default function ScreenView({ book, sheet, index, focus }: Props) {
                     key={cell.c}
                     colSpan={cell.colSpan}
                     rowSpan={cell.rowSpan}
+                    style={css(cell.style)}
                     className={`${cellBase} group-last:border-b-0 group-even:bg-slate-50 group-hover:bg-blue-50 dark:group-even:bg-white/[.02] dark:group-hover:bg-blue-950/40`}
                   >
                     {cell.text}

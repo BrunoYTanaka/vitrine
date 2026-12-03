@@ -10,6 +10,7 @@ import type {
   SplitOptions,
   ZipInput,
 } from './types.ts'
+import { parseCondRules, parseStyles, parseTheme } from './styles.ts'
 import { makeZip, openZip } from './zip.ts'
 
 // ---------- utilidades OOXML ----------
@@ -116,6 +117,11 @@ export async function loadBook(file: Blob, split: SplitOptions = DEFAULT_SPLIT):
     unx(m[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').replace(/<[^>]+>/g, '')),
   )
   const wb = await rd('xl/workbook.xml')
+  const theme = parseTheme(zip.has('xl/theme/theme1.xml') ? await rd('xl/theme/theme1.xml') : '')
+  const { xfs: styles, dxfs } = parseStyles(
+    zip.has('xl/styles.xml') ? await rd('xl/styles.xml') : '',
+    theme,
+  )
   const wbrels = parseRels(await rd('xl/_rels/workbook.xml.rels'))
 
   // imagem dentro de célula: vm (1-based) -> metadata -> rdrichvalue -> richValueRel -> rId
@@ -157,11 +163,16 @@ export async function loadBook(file: Blob, split: SplitOptions = DEFAULT_SPLIT):
     )) {
       const v = inner.match(/<v>([\s\S]*?)<\/v>/)
       const vm = attrs.match(/ vm="(\d+)"/)
+      const st = attrs.match(/ s="(\d+)"/)
       const text =
         /t="s"/.test(attrs) && v
           ? ss[+v[1]]
           : unx(inner.replace(/<f\b[^>]*\/>|<f\b[^>]*>[\s\S]*?<\/f>/g, '').replace(/<[^>]+>/g, ''))
-      cells.set(`${r},${col2n(c)}`, { text, vm: vm ? +vm[1] : undefined })
+      cells.set(`${r},${col2n(c)}`, {
+        text,
+        vm: vm ? +vm[1] : undefined,
+        s: st ? +st[1] : undefined,
+      })
     }
 
     const merges: Merge[] = [...xml.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)].map(
@@ -171,6 +182,20 @@ export async function loadBook(file: Blob, split: SplitOptions = DEFAULT_SPLIT):
     const widths: Record<number, number> = {}
     for (const [, mn, mx, w] of xml.matchAll(/<col min="(\d+)" max="(\d+)"[^>]*?width="([\d.]+)"/g))
       for (let c = +mn; c <= Math.min(+mx, 60); c++) widths[c] = Math.round(+w * 7 + 5)
+
+    const colStyles: Record<number, number> = {}
+    for (const [tag] of xml.matchAll(/<col\b[^>]*\/>/g)) {
+      const [, mn, mx] = tag.match(/min="(\d+)" max="(\d+)"/) ?? []
+      const st = tag.match(/ style="(\d+)"/)
+      if (mn && st) for (let c = +mn; c <= Math.min(+mx, 60); c++) colStyles[c] = +st[1]
+    }
+    const rowStyles: Record<number, number> = {}
+    for (const [tag] of xml.matchAll(/<row\b[^>]*>/g)) {
+      const r = tag.match(/ r="(\d+)"/)
+      const st = tag.match(/ s="(\d+)"/)
+      if (r && st && / customFormat="(?:1|true)"/.test(tag)) rowStyles[+r[1]] = +st[1]
+    }
+    const condRules = parseCondRules(xml)
 
     const anchors: Anchor[] = []
     for (const t of Object.values(await rels(part))) {
@@ -196,9 +221,23 @@ export async function loadBook(file: Blob, split: SplitOptions = DEFAULT_SPLIT):
 
     const name = unx(rawName)
     const blocks = findBlocks({ name, cells, anchors }, split)
-    sheets.push({ name, rawName, rid, part, xml, cells, merges, widths, anchors, blocks })
+    sheets.push({
+      name,
+      rawName,
+      rid,
+      part,
+      xml,
+      cells,
+      merges,
+      widths,
+      colStyles,
+      rowStyles,
+      condRules,
+      anchors,
+      blocks,
+    })
   }
-  return { zip, rels, wb, wbrels, sheets, vm2rid, richMedia }
+  return { zip, rels, wb, wbrels, sheets, vm2rid, richMedia, styles, dxfs }
 }
 
 // ---------- divisão em telas ----------
