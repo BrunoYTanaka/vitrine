@@ -233,3 +233,69 @@ export function condStyle(
   }
   return out
 }
+
+const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const hexOf = (rgb: number[]) =>
+  `#${rgb
+    .map((v) => Math.round(v).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`
+
+/** Luminância relativa (WCAG). */
+const lum = (hex: string) => {
+  const [r, g, b] = rgbOf(hex).map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Razão de contraste WCAG entre duas cores. */
+export const contrast = (a: string, b: string) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+
+/** Mistura `hex` com `base` (peso de `hex` entre 0 e 1). */
+export const mix = (hex: string, base: string, w: number) => {
+  const a = rgbOf(hex)
+  const b = rgbOf(base)
+  return hexOf(a.map((v, i) => v * w + b[i] * (1 - w)))
+}
+
+/** Fundo da tabela em cada tema (bg-white e bg-slate-900) e peso da cor da planilha no escuro. */
+const LIGHT = '#FFFFFF'
+const DARK = '#0F172A'
+const DARK_WEIGHT = 0.35
+
+/** Texto legível: a cor pedida se contrasta o bastante (3:1), senão preto ou branco. */
+const readable = (fg: string, bg: string) =>
+  contrast(fg, bg) >= 3
+    ? fg
+    : contrast('#000000', bg) >= contrast('#FFFFFF', bg)
+      ? '#000000'
+      : '#FFFFFF'
+
+export interface CellColors {
+  bg?: string
+  fg?: string
+  bgDark?: string
+  fgDark?: string
+}
+
+/**
+ * Cores da célula para cada tema. No claro, as da planilha; no escuro, o fundo é misturado ao
+ * fundo escuro da tabela. Nos dois, texto sem contraste vira preto ou branco.
+ */
+export function cellColors(st: CellStyle): CellColors {
+  if (!st.bg && !st.color) return {}
+  const bgDark = st.bg && mix(st.bg, DARK, DARK_WEIGHT)
+  // sem cor própria o texto é o "automático": preto sobre fundo pintado, o do tema sem fundo
+  const fg = st.color ?? (st.bg ? '#000000' : undefined)
+  return {
+    bg: st.bg,
+    bgDark,
+    fg: fg && readable(fg, st.bg ?? LIGHT),
+    fgDark: (st.color || bgDark) && readable(st.color ?? '#E2E8F0', bgDark ?? DARK),
+  }
+}

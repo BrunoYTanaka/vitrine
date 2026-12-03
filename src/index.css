@@ -23,3 +23,17 @@
       sans-serif;
   }
 }
+
+/* Cores vindas da planilha (ScreenView). Fora de @layer, para valer sobre zebra e hover. */
+.xl-bg {
+  background-color: var(--bg);
+}
+.xl-fg {
+  color: var(--fg, inherit);
+}
+.dark .xl-bg {
+  background-color: var(--bg-dark);
+}
+.dark .xl-fg {
+  color: var(--fg-dark, inherit);
+}

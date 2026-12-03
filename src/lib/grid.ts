@@ -78,7 +78,8 @@ export function buildGrid(
 
   // como no Excel: estilo da célula, senão o da linha, senão o da coluna
   const styleOf = (r: number, c: number, cell: Cell | undefined): CellStyle | undefined => {
-    const s = cell?.s ?? sh.rowStyles?.[r] ?? sh.colStyles?.[c]
+    // célula que existe no XML sem `s` usa o estilo 0, não o da linha/coluna
+    const s = cell ? (cell.s ?? 0) : (sh.rowStyles?.[r] ?? sh.colStyles?.[c])
     const base = s === undefined ? undefined : book.styles?.[s]
     const cond = sh.condRules?.length
       ? condStyle(sh.condRules, book.dxfs ?? [], r, c, sh.cells)

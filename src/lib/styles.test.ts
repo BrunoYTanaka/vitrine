@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { applyTint, condStyle, parseCondRules, parseStyles, parseTheme } from './styles.ts'
+import {
+  applyTint,
+  cellColors,
+  condStyle,
+  contrast,
+  parseCondRules,
+  parseStyles,
+  parseTheme,
+} from './styles.ts'
 import type { Cell } from './types.ts'
 
 const theme = parseTheme(`<a:clrScheme name="x">
@@ -65,5 +73,26 @@ describe('styles', () => {
     expect(condStyle(rules, dxfs, 8, 5, cells)).toEqual({ bg: '#FFEB9C' }) // segundo intervalo
     expect(condStyle(rules, dxfs, 6, 5, cells)).toBeUndefined() // fora do sqref
     expect(condStyle(rules, dxfs, 4, 8, cells)).toBeUndefined() // outra coluna
+  })
+})
+
+describe('cellColors', () => {
+  it('troca texto sem contraste por preto ou branco', () => {
+    // vermelho-escuro sobre vermelho, como na planilha
+    const c = cellColors({ bg: '#FF0000', color: '#C00000' })
+    expect(c.fg).toBe('#000000')
+    expect(contrast(c.fgDark!, c.bgDark!)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('mantém a cor quando o contraste basta e escurece o fundo no tema escuro', () => {
+    const c = cellColors({ bg: '#FFEB9C', color: '#9C5700' })
+    expect(c.fg).toBe('#9C5700')
+    expect(c.bg).toBe('#FFEB9C')
+    expect(contrast(c.bgDark!, '#0F172A')).toBeLessThan(contrast('#FFEB9C', '#0F172A'))
+  })
+
+  it('fundo sem cor de texto usa preto automático; texto sem fundo segue o tema', () => {
+    expect(cellColors({ bg: '#D9D9D9' }).fg).toBe('#000000')
+    expect(cellColors({ bold: true })).toEqual({})
   })
 })

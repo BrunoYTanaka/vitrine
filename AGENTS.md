@@ -51,10 +51,13 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
 - Mudar a divisão chama `resplit`, que refaz as telas sem reler o arquivo.
 - A primeira linha da tela vira o cabeçalho fixo da tabela. Imagem presa nela desce para a 1ª linha de
   dados, e mesclagem que desce dela é ignorada na exibição.
-- Estilo exibido: o da célula (`s`), senão o da linha (`customFormat`), senão o da coluna; a
-  formatação condicional vem por cima. Texto preto e fundo branco padrão são ignorados para a
-  tabela seguir o tema claro/escuro; com fundo e sem cor de texto, o texto fica preto (como no
-  Excel). Só regras `cellIs` são avaliadas, com referência relativa ao canto do 1º intervalo.
+- Estilo exibido: o da célula (`s`; célula sem `s` usa o estilo 0), senão o da linha
+  (`customFormat`), senão o da coluna; a formatação condicional vem por cima. Só regras `cellIs`
+  são avaliadas, com referência relativa ao canto do 1º intervalo.
+- Cores (`cellColors`): preto e branco padrão seguem o tema do app; com fundo e sem cor de texto, o
+  texto é preto (como no Excel). Texto com contraste < 3:1 vira preto ou branco. No tema escuro o
+  fundo é misturado ao fundo da tabela (35%). As cores vão em variáveis CSS lidas por `.xl-bg` e
+  `.xl-fg` em `index.css`.
 - Há dois tipos de imagem: **flutuantes** (`xl/drawings`, presas pela linha `<xdr:from>`) e
   **dentro de célula** (rich data: `vm` → `metadata.xml` → `rdrichvalue.xml` →
   `richValueRel.xml`). Toda mudança precisa tratar os dois.
