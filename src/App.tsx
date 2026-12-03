@@ -79,6 +79,14 @@ export default function App() {
     [screens.length],
   )
 
+  // com planilha aberta, F5 ou fechar a aba pede confirmação: recarregar obriga a abrir o arquivo de novo
+  useEffect(() => {
+    if (!loaded) return
+    const onLeave = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', onLeave)
+    return () => window.removeEventListener('beforeunload', onLeave)
+  }, [loaded])
+
   // atalhos: Ctrl/⌘+K ou "/" abrem a busca; Shift+← e Shift+→ trocam de tela (fora de campos de texto).
   // Seta sozinha fica para a rolagem.
   useEffect(() => {
