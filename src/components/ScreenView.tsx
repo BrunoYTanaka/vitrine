@@ -29,7 +29,8 @@ const css = (st: CellStyle | undefined): CSSProperties | undefined => {
 const colorClass = (st: CellStyle | undefined) =>
   st ? `${st.bg ? 'xl-bg' : ''} ${st.bg || st.color ? 'xl-fg' : ''}` : ''
 
-const numCell = 'sticky left-0 text-right tabular-nums bg-slate-100 dark:bg-slate-800'
+// o sticky gruda na borda interna do <main> (px-5): -left-5 leva a coluna até a borda da tela
+const numCell = 'sticky -left-5 text-right tabular-nums bg-slate-100 dark:bg-slate-800'
 
 interface Props {
   book: Book
