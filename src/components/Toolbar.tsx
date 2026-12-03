@@ -27,7 +27,7 @@ export default function Toolbar({ book, screens, pos, onPos, onFile, status }: P
     <header className="z-10 flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-5 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <h1 className="mr-2.5 flex items-baseline gap-2 whitespace-nowrap">
         <span className="text-[15px] font-semibold">Vitrine</span>
-        <span className={`text-xs ${muted}`}>Guia de acessibilidade</span>
+        <span className={`text-xs ${muted}`}>Sua planilha, tela por tela</span>
       </h1>
       <FileButton onFile={onFile}>Abrir planilha…</FileButton>
 
