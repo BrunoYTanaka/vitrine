@@ -10,6 +10,20 @@ Por padrão, uma tela começa em cada linha com `TELA` na coluna A e vai até a 
 ao próximo cabeçalho. No painel **Divisão** dá para trocar o marcador e as colunas ou ver cada
 aba como uma tela, o que permite abrir outras planilhas.
 
+## Recursos
+
+- **Cores e formatação da planilha**: fundo, cor do texto, negrito, itálico, sublinhado,
+  tachado, alinhamento e formatação condicional ("valor da célula"). Texto sem contraste com o
+  fundo vira preto ou branco, e no tema escuro as cores de fundo ficam mais escuras.
+- **Busca global** (`Ctrl+K`, `⌘K` ou `/`): procura nos nomes das telas e no texto das células de
+  todas as abas, sem diferenciar acentos e maiúsculas. `Enter` abre a tela e destaca a linha.
+- **Navegação**: setas na barra do topo ou `Shift+←` / `Shift+→`. As setas sozinhas rolam a tabela.
+- **Última planilha** (Chrome e Edge): o navegador lembra onde está o arquivo, sem guardar uma cópia
+  dele. Depois de recarregar, **Reabrir** volta para a tela em que você parou. **Esquecer** apaga a
+  lembrança.
+- **Proteção contra F5**: com uma planilha aberta, recarregar ou fechar a aba pede confirmação.
+- **Tema** claro, escuro ou o do sistema.
+
 ## Uso
 
 ```sh
@@ -41,6 +55,11 @@ As mensagens de commit seguem [Conventional Commits](https://www.conventionalcom
 
 - `src/lib/zip.ts`: leitura de .zip por partes (não carrega o arquivo inteiro) e escrita de .zip.
 - `src/lib/xlsx.ts`: lê a pasta de trabalho, acha as telas e gera o .xlsx de uma tela.
-- `src/lib/grid.ts`: monta a grade de exibição (mesclagens e imagens na célula certa).
+- `src/lib/grid.ts`: monta a grade de exibição (mesclagens, imagens e estilo de cada célula).
+- `src/lib/styles.ts`: cores e fontes da planilha, tema do Excel e formatação condicional.
+- `src/lib/search.ts`: índice e busca em todas as telas.
+- `src/lib/recent.ts`: última planilha aberta e tela em que parou.
+- `src/lib/settings.ts`: opções de divisão em telas salvas no navegador.
 - `src/lib/types.ts`: tipos do domínio (pasta de trabalho, aba, tela).
-- `src/components/`: interface (barra do topo, tela vazia, visualização da tela, tema claro/escuro).
+- `src/components/`: interface (barra do topo, busca, divisão, tela vazia, visualização da tela,
+  tema claro/escuro).
