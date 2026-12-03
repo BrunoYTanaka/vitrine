@@ -10,6 +10,29 @@ Por padrão, uma tela começa em cada linha com `TELA` na coluna A e vai até a 
 ao próximo cabeçalho. No painel **Divisão** dá para trocar o marcador e as colunas ou ver cada
 aba como uma tela, o que permite abrir outras planilhas.
 
+## Só visualiza, não altera nada
+
+O Vitrine é apenas um visualizador:
+
+- **Não altera a planilha.** O arquivo original só é lido, nunca gravado. O botão "Baixar .xlsx
+  desta tela" gera um arquivo novo, separado.
+- **Não envia nada.** Não há servidor nem backend: a leitura acontece toda no navegador e os
+  dados não saem do computador.
+- **Não guarda os dados.** O navegador guarda só preferências: tema, opções de divisão, a tela
+  em que você parou e, no Chrome/Edge, a localização da última planilha aberta (nunca uma
+  cópia dela). "Esquecer" apaga essa localização.
+
+## Stack
+
+- [React 19](https://react.dev) + [TypeScript 7](https://www.typescriptlang.org) (modo estrito)
+- [Vite 8](https://vite.dev) e [Tailwind CSS 4](https://tailwindcss.com)
+- Leitura e escrita de .xlsx/.zip feitas no próprio projeto, com as APIs do navegador
+  (`DecompressionStream`, `CompressionStream`, File System Access): nenhuma dependência de
+  runtime além do React
+- Qualidade: [oxlint](https://oxc.rs), [Prettier](https://prettier.io),
+  [Vitest](https://vitest.dev), [Husky](https://typicode.github.io/husky) + lint-staged e
+  [commitlint](https://commitlint.js.org), EditorConfig
+
 ## Recursos
 
 - **Cores e formatação da planilha**: fundo, cor do texto, negrito, itálico, sublinhado,
