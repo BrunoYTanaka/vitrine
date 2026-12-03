@@ -4,10 +4,23 @@ import NoScreens from './components/NoScreens.tsx'
 import SearchDialog from './components/SearchDialog.tsx'
 import ScreenView from './components/ScreenView.tsx'
 import Toolbar, { type ScreenRef } from './components/Toolbar.tsx'
+import {
+  droppedHandle,
+  forgetRecent,
+  loadLastScreen,
+  loadRecent,
+  reopen,
+  saveLastScreen,
+  saveRecent,
+} from './lib/recent.ts'
 import { buildIndex } from './lib/search.ts'
 import { loadSplit, saveSplit } from './lib/settings.ts'
 import type { Book, SplitOptions } from './lib/types.ts'
 import { loadBook, resplit } from './lib/xlsx.ts'
+
+/** Todas as telas em sequência, para ← → passarem de uma aba para a outra. */
+const screensOf = (book: Book): ScreenRef[] =>
+  book.sheets.flatMap((sh) => sh.blocks.map((_, i) => ({ sh, i })))
 
 export default function App() {
   const [loaded, setLoaded] = useState<{ book: Book; fileName: string } | null>(null)
@@ -17,18 +30,38 @@ export default function App() {
   const [dragging, setDragging] = useState(false)
   const [searching, setSearching] = useState(false)
   const [focus, setFocus] = useState<{ r: number; n: number }>()
+  const [recent, setRecent] = useState<FileSystemFileHandle>()
 
-  const open = useCallback(async (file: File | undefined) => {
-    if (!file) return
-    setMessage('Lendo…')
-    try {
-      setLoaded({ book: await loadBook(file), fileName: file.name })
-      setPos(0)
-      setMessage('')
-    } catch (err) {
-      setMessage(`Erro: ${err instanceof Error ? err.message : String(err)}`)
-    }
+  useEffect(() => {
+    loadRecent().then(setRecent)
   }, [])
+
+  const open = useCallback(
+    async (file: File | undefined, handle?: FileSystemFileHandle) => {
+      if (!file) return
+      setMessage('Lendo…')
+      try {
+        const book = await loadBook(file)
+        setLoaded({ book, fileName: file.name })
+        // volta para a tela em que parou da última vez nesse arquivo
+        const last = loadLastScreen(file.name)
+        const p = last
+          ? screensOf(resplit(book, split)).findIndex(
+              (s) => s.sh.name === last.sheet && s.sh.blocks[s.i].lo === last.lo,
+            )
+          : -1
+        setPos(Math.max(p, 0))
+        setMessage('')
+        if (handle) {
+          setRecent(handle)
+          saveRecent(handle)
+        }
+      } catch (err) {
+        setMessage(`Erro: ${err instanceof Error ? err.message : String(err)}`)
+      }
+    },
+    [split],
+  )
 
   useEffect(() => {
     const over = (e: DragEvent) => {
@@ -41,7 +74,13 @@ export default function App() {
     const drop = (e: DragEvent) => {
       e.preventDefault()
       setDragging(false)
-      open(e.dataTransfer?.files[0])
+      const file = e.dataTransfer?.files[0]
+      const handle = droppedHandle(e) // precisa ser pedido ainda dentro do evento
+      if (!handle) return void open(file)
+      handle.then(
+        (h) => open(file, h?.kind === 'file' ? (h as FileSystemFileHandle) : undefined),
+        () => open(file),
+      )
     }
     window.addEventListener('dragover', over)
     window.addEventListener('dragleave', leave)
@@ -62,12 +101,29 @@ export default function App() {
   // a divisão em telas muda sem reler o arquivo
   const book = useMemo(() => (loaded ? resplit(loaded.book, split) : null), [loaded, split])
 
-  // todas as telas em sequência, para ← → passarem de uma aba para a outra
-  const screens = useMemo<ScreenRef[]>(
-    () => (book ? book.sheets.flatMap((sh) => sh.blocks.map((_, i) => ({ sh, i }))) : []),
-    [book],
-  )
+  const screens = useMemo<ScreenRef[]>(() => (book ? screensOf(book) : []), [book])
   const current = screens[pos] as ScreenRef | undefined
+
+  useEffect(() => {
+    if (!loaded || !current) return
+    saveLastScreen({
+      file: loaded.fileName,
+      sheet: current.sh.name,
+      lo: current.sh.blocks[current.i].lo,
+    })
+  }, [loaded, current])
+
+  const reopenRecent = async () => {
+    if (!recent) return
+    try {
+      const file = await reopen(recent)
+      if (file) await open(file, recent)
+    } catch {
+      setMessage(`Não consegui abrir “${recent.name}”: ele foi movido, renomeado ou apagado?`)
+      forgetRecent()
+      setRecent(undefined)
+    }
+  }
   const index = useMemo(() => (searching ? buildIndex(screens) : []), [searching, screens])
 
   const go = useCallback(
@@ -137,7 +193,16 @@ export default function App() {
         ) : book ? (
           <NoScreens split={split} onSplit={setSplit} />
         ) : (
-          <EmptyState dragging={dragging} onFile={open} />
+          <EmptyState
+            dragging={dragging}
+            onFile={open}
+            recent={recent?.name}
+            onReopen={reopenRecent}
+            onForget={() => {
+              forgetRecent()
+              setRecent(undefined)
+            }}
+          />
         )}
       </main>
       <SearchDialog

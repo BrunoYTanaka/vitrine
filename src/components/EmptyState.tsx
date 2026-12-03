@@ -1,12 +1,16 @@
 import FileButton from './FileButton.tsx'
-import { muted } from './ui.ts'
+import { button, muted, primaryButton } from './ui.ts'
 
 interface Props {
   dragging: boolean
-  onFile: (file: File | undefined) => void
+  onFile: (file: File | undefined, handle?: FileSystemFileHandle) => void
+  /** Nome da última planilha aberta, se o navegador lembrar dela. */
+  recent?: string
+  onReopen: () => void
+  onForget: () => void
 }
 
-export default function EmptyState({ dragging, onFile }: Props) {
+export default function EmptyState({ dragging, onFile, recent, onReopen, onForget }: Props) {
   return (
     <div className="grid h-full place-items-center">
       <div
@@ -21,9 +25,23 @@ export default function EmptyState({ dragging, onFile }: Props) {
           Escolha o arquivo .xlsx ou arraste-o para esta janela. Ele é lido aqui no navegador e não
           sai do seu computador.
         </p>
-        <FileButton primary onFile={onFile}>
-          Abrir planilha…
-        </FileButton>
+        {recent ? (
+          <div className="flex flex-col items-center gap-3">
+            <button type="button" className={`${primaryButton} max-w-full`} onClick={onReopen}>
+              <span className="truncate">{`Reabrir ${recent}`}</span>
+            </button>
+            <div className="flex gap-2">
+              <FileButton onFile={onFile}>Abrir outra…</FileButton>
+              <button type="button" className={button} onClick={onForget}>
+                Esquecer
+              </button>
+            </div>
+          </div>
+        ) : (
+          <FileButton primary onFile={onFile}>
+            Abrir planilha…
+          </FileButton>
+        )}
       </div>
     </div>
   )

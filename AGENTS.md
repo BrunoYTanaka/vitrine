@@ -34,6 +34,9 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
 - `src/lib/grid.ts`: monta a grade exibida (mesclagens, imagens na célula certa).
 - `src/lib/styles.ts`: cores e fontes da planilha (`styles.xml` + tema, com o tom das cores de
   tema) e formatação condicional `cellIs`, aplicadas na grade.
+- `src/lib/recent.ts`: última planilha aberta. Guarda só o atalho do arquivo
+  (`FileSystemFileHandle`, Chrome/Edge) no IndexedDB, nunca o conteúdo, e a tela em que parou no
+  `localStorage`. Em outros navegadores, `FileButton` cai no `<input type=file>` e nada é lembrado.
 - `src/lib/search.ts`: índice e busca global (títulos de tela e texto de células, sem acento e
   sem caixa). Atalhos em `App.tsx`: Ctrl/⌘+K ou `/` abrem a busca, Shift+← / Shift+→ trocam de tela (seta sozinha rola a página).
 - `src/lib/types.ts`: tipos do domínio (`Book`, `Sheet`, `Block`, `Cell`…).
