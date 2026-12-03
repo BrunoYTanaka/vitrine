@@ -81,3 +81,15 @@ export interface Book {
   /** rId em richValueRel -> caminho da imagem. */
   richMedia: Record<string, string>
 }
+
+/** Como a planilha é dividida em telas. */
+export interface SplitOptions {
+  /** `marker`: nova tela a cada linha com o marcador; `sheet`: uma tela por aba. */
+  mode: 'marker' | 'sheet'
+  /** Texto que abre uma tela (comparado sem diferenciar maiúsculas e sem espaços nas pontas). */
+  marker: string
+  /** Coluna (letra) onde o marcador fica. */
+  markerCol: string
+  /** Coluna (letra) de onde vem o nome da tela. */
+  nameCol: string
+}

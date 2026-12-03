@@ -38,9 +38,14 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
 
 ## Regras de domínio (não óbvias)
 
-- **Uma tela** começa em cada linha cuja coluna A vale exatamente `TELA` (após `trim`) e vai até a
-  linha anterior ao próximo cabeçalho. O nome da tela é o primeiro valor não vazio da coluna B.
-- A linha `TELA` vira o cabeçalho fixo da tabela. Imagem presa nela desce para a 1ª linha de
+- **Divisão em telas** (`findBlocks` em `xlsx.ts`, configurável no painel "Divisão" e salva no
+  `localStorage`):
+  - por marcador (padrão): cada linha com o marcador (`TELA`) na coluna escolhida (`A`) abre uma
+    tela, que vai até a linha anterior ao próximo marcador. A comparação ignora maiúsculas e
+    espaços nas pontas. O nome é o primeiro valor não vazio da coluna de nome (`B`);
+  - por aba: a aba inteira é uma tela, com a primeira linha como cabeçalho.
+- Mudar a divisão chama `resplit`, que refaz as telas sem reler o arquivo.
+- A primeira linha da tela vira o cabeçalho fixo da tabela. Imagem presa nela desce para a 1ª linha de
   dados, e mesclagem que desce dela é ignorada na exibição.
 - Há dois tipos de imagem: **flutuantes** (`xl/drawings`, presas pela linha `<xdr:from>`) e
   **dentro de célula** (rich data: `vm` → `metadata.xml` → `rdrichvalue.xml` →
@@ -49,6 +54,9 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
   (apontavam para outras telas), a formatação condicional, os links e as mesclagens são recortados
   e deslocados, e as imagens em célula de outras telas apontam para um PNG 1×1 (`vazio.png`), para
   não carregar 37 MB em todo arquivo.
+- O .xlsx gerado só mantém os relacionamentos da aba que o XML final ainda referencia (links,
+  desenho, configuração de impressão…). Comentários (`legacyDrawing`) e tabelas (`tableParts`)
+  são removidos, porque guardam referências de célula em partes próprias que não são recortadas.
 
 ## Convenções
 

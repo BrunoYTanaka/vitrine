@@ -6,8 +6,9 @@ Abre uma planilha (.xlsx) no navegador, mostra cada tela com seus dados e
 imagens e baixa um .xlsx só da tela escolhida. O arquivo é lido localmente e não sai do
 computador.
 
-Uma tela começa em cada linha cuja coluna A vale exatamente `TELA` e vai até a linha
-anterior ao próximo cabeçalho.
+Por padrão, uma tela começa em cada linha com `TELA` na coluna A e vai até a linha anterior
+ao próximo cabeçalho. No painel **Divisão** dá para trocar o marcador e as colunas ou ver cada
+aba como uma tela, o que permite abrir outras planilhas.
 
 ## Uso
 

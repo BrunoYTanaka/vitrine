@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import EmptyState from './components/EmptyState.tsx'
+import NoScreens from './components/NoScreens.tsx'
 import ScreenView from './components/ScreenView.tsx'
 import Toolbar, { type ScreenRef } from './components/Toolbar.tsx'
-import type { Book } from './lib/types.ts'
-import { loadBook } from './lib/xlsx.ts'
+import { loadSplit, saveSplit } from './lib/settings.ts'
+import type { Book, SplitOptions } from './lib/types.ts'
+import { loadBook, resplit } from './lib/xlsx.ts'
 
 export default function App() {
-  const [book, setBook] = useState<Book | null>(null)
-  const [status, setStatus] = useState('')
+  const [loaded, setLoaded] = useState<{ book: Book; fileName: string } | null>(null)
+  const [message, setMessage] = useState('')
+  const [split, setSplitState] = useState<SplitOptions>(loadSplit)
   const [pos, setPos] = useState(0)
   const [dragging, setDragging] = useState(false)
 
   const open = useCallback(async (file: File | undefined) => {
     if (!file) return
-    setStatus('Lendo…')
+    setMessage('Lendo…')
     try {
-      const next = await loadBook(file)
-      setBook(next)
+      setLoaded({ book: await loadBook(file), fileName: file.name })
       setPos(0)
-      setStatus(`${file.name} · ${next.sheets.reduce((s, sh) => s + sh.blocks.length, 0)} telas`)
+      setMessage('')
     } catch (err) {
-      setStatus(`Erro: ${err instanceof Error ? err.message : String(err)}`)
+      setMessage(`Erro: ${err instanceof Error ? err.message : String(err)}`)
     }
   }, [])
 
@@ -47,12 +49,23 @@ export default function App() {
     }
   }, [open])
 
+  const setSplit = (next: SplitOptions) => {
+    setSplitState(next)
+    saveSplit(next)
+    setPos(0)
+  }
+
+  // a divisão em telas muda sem reler o arquivo
+  const book = useMemo(() => (loaded ? resplit(loaded.book, split) : null), [loaded, split])
+
   // todas as telas em sequência, para ← → passarem de uma aba para a outra
   const screens = useMemo<ScreenRef[]>(
     () => (book ? book.sheets.flatMap((sh) => sh.blocks.map((_, i) => ({ sh, i }))) : []),
     [book],
   )
   const current = screens[pos] as ScreenRef | undefined
+  const total = `${screens.length} ${screens.length === 1 ? 'tela' : 'telas'}`
+  const status = message || (loaded ? `${loaded.fileName} · ${total}` : '')
 
   return (
     <div className="grid h-full grid-rows-[auto_1fr] bg-slate-50 text-sm text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -63,10 +76,14 @@ export default function App() {
         onPos={setPos}
         onFile={open}
         status={status}
+        split={split}
+        onSplit={setSplit}
       />
       <main className="overflow-auto px-5 pb-10">
         {book && current ? (
           <ScreenView book={book} sheet={current.sh} index={current.i} />
+        ) : book ? (
+          <NoScreens split={split} onSplit={setSplit} />
         ) : (
           <EmptyState dragging={dragging} onFile={open} />
         )}

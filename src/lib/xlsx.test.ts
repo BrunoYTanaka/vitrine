@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildXlsx, loadBook } from './xlsx.ts'
+import { buildXlsx, DEFAULT_SPLIT, findBlocks, loadBook, resplit } from './xlsx.ts'
 import type { Book } from './types.ts'
 import { makeZip, openZip } from './zip.ts'
 
@@ -56,12 +56,43 @@ async function planilhaSintetica() {
     'xl/media/image1.png': new Uint8Array([1, 1, 1]),
     'xl/media/image2.png': new Uint8Array([2, 2, 2]),
   }
-  return makeZip(
+  return zipOf(files)
+}
+
+const zipOf = (files: Record<string, string | Uint8Array<ArrayBuffer>>) =>
+  makeZip(
     Object.entries(files).map(([name, d]) => ({
       name,
       data: typeof d === 'string' ? enc.encode(d) : d,
     })),
   )
+
+// Aba única com 2 telas ("Seção" na coluna C, nome na coluna D), configuração de impressão,
+// comentários e tabela
+async function planilhaComExtras() {
+  const ws =
+    '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetData>' +
+    `<row r="1">${cell('C1', ' seção ')}</row><row r="2">${cell('D2', 'Primeira')}</row>` +
+    `<row r="3">${cell('C3', 'SEÇÃO')}</row><row r="4">${cell('D4', 'Segunda')}</row>` +
+    '</sheetData><pageSetup orientation="landscape" r:id="rId1"/><legacyDrawing r:id="rId2"/>' +
+    '<tableParts count="1"><tablePart r:id="rId3"/></tableParts></worksheet>'
+  return zipOf({
+    '[Content_Types].xml':
+      '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+    '_rels/.rels': rels([['rId1', 'officeDocument', 'xl/workbook.xml']]),
+    'xl/workbook.xml':
+      '<?xml version="1.0"?><workbook xmlns:r="x"><sheets><sheet name="Plan1" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': rels([['rId1', 'worksheet', 'worksheets/sheet1.xml']]),
+    'xl/worksheets/sheet1.xml': ws,
+    'xl/worksheets/_rels/sheet1.xml.rels': rels([
+      ['rId1', 'printerSettings', '../printerSettings/printerSettings1.bin'],
+      ['rId2', 'vmlDrawing', '../drawings/vmlDrawing1.vml'],
+      ['rId3', 'table', '../tables/table1.xml'],
+    ]),
+    'xl/printerSettings/printerSettings1.bin': new Uint8Array([9, 9]),
+    'xl/drawings/vmlDrawing1.vml': '<xml/>',
+    'xl/tables/table1.xml': '<table ref="C1:D4"/>',
+  })
 }
 
 const sheetNamed = (book: Book, name: string) => {
@@ -79,6 +110,36 @@ describe('loadBook', () => {
       { lo: 4, hi: 6, name: 'Tela Beta', imgs: 1 },
     ])
     expect(sheetNamed(book, 'Vazia').blocks).toEqual([])
+  })
+})
+
+describe('findBlocks', () => {
+  it('usa marcador e colunas escolhidos, sem diferenciar maiúsculas', async () => {
+    const book = await loadBook(await planilhaComExtras(), {
+      mode: 'marker',
+      marker: 'Seção',
+      markerCol: 'C',
+      nameCol: 'D',
+    })
+    expect(book.sheets[0].blocks).toEqual([
+      { lo: 1, hi: 2, name: 'Primeira', imgs: 0 },
+      { lo: 3, hi: 4, name: 'Segunda', imgs: 0 },
+    ])
+  })
+
+  it('no modo por aba, cada aba com conteúdo vira uma tela', async () => {
+    const book = resplit(await loadBook(await planilhaSintetica()), {
+      ...DEFAULT_SPLIT,
+      mode: 'sheet',
+    })
+    expect(sheetNamed(book, 'TV').blocks).toEqual([{ lo: 1, hi: 6, name: 'TV', imgs: 2 }])
+    expect(sheetNamed(book, 'Vazia').blocks).toEqual([])
+  })
+
+  it('não acha telas com marcador vazio ou coluna inválida', async () => {
+    const tv = sheetNamed(await loadBook(await planilhaSintetica()), 'TV')
+    expect(findBlocks(tv, { ...DEFAULT_SPLIT, marker: '  ' })).toEqual([])
+    expect(findBlocks(tv, { ...DEFAULT_SPLIT, markerCol: '1' })).toEqual([])
   })
 })
 
@@ -105,5 +166,27 @@ describe('buildXlsx', () => {
     const again = await loadBook(new Blob([await (await buildXlsx(book, tv, 4, 6)).arrayBuffer()]))
     expect(again.sheets).toHaveLength(1)
     expect(again.sheets[0].blocks).toEqual([{ lo: 1, hi: 3, name: 'Tela Beta', imgs: 1 }])
+  })
+
+  it('mantém a configuração de impressão e tira comentários e tabelas sem deixar referência quebrada', async () => {
+    const book = await loadBook(await planilhaComExtras(), {
+      mode: 'marker',
+      marker: 'seção',
+      markerCol: 'C',
+      nameCol: 'D',
+    })
+    const out = await openZip(await buildXlsx(book, book.sheets[0], 3, 4))
+    const sheet = await out.text('xl/worksheets/sheet1.xml')
+    const sheetRels = await out.text('xl/worksheets/_rels/sheet1.xml.rels')
+
+    expect(sheet).toContain('<pageSetup orientation="landscape" r:id="rId1"/>')
+    expect(sheet).not.toContain('legacyDrawing')
+    expect(sheet).not.toContain('tableParts')
+    expect(out.has('xl/printerSettings/printerSettings1.bin')).toBe(true)
+    // todo r:id que sobrou no XML da aba aponta para um relacionamento existente
+    for (const [, id] of sheet.matchAll(/r:id="([^"]+)"/g))
+      expect(sheetRels).toContain(`Id="${id}"`)
+    expect(sheetRels).not.toContain('vmlDrawing')
+    expect(sheetRels).not.toContain('table1.xml')
   })
 })

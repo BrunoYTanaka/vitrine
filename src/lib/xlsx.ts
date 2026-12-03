@@ -1,4 +1,15 @@
-import type { Anchor, Block, Book, Bytes, Cell, Merge, Rels, Sheet, ZipInput } from './types.ts'
+import type {
+  Anchor,
+  Block,
+  Book,
+  Bytes,
+  Cell,
+  Merge,
+  Rels,
+  Sheet,
+  SplitOptions,
+  ZipInput,
+} from './types.ts'
 import { makeZip, openZip } from './zip.ts'
 
 // ---------- utilidades OOXML ----------
@@ -95,7 +106,7 @@ const BLANK_PNG: Bytes = Uint8Array.from(
 )
 
 // ---------- leitura da pasta de trabalho ----------
-export async function loadBook(file: Blob): Promise<Book> {
+export async function loadBook(file: Blob, split: SplitOptions = DEFAULT_SPLIT): Promise<Book> {
   const zip = await openZip(file)
   const rd = (n: string) => zip.text(n)
   const rels = async (p: string): Promise<Rels> =>
@@ -183,39 +194,80 @@ export async function loadBook(file: Blob): Promise<Book> {
       }
     }
 
-    const rowOf = (k: string) => +k.split(',')[0]
-    const hdr = [...cells]
-      .filter(([k, c]) => k.endsWith(',1') && c.text.trim() === 'TELA')
-      .map(([k]) => rowOf(k))
-      .sort((a, b) => a - b)
-    const last = Math.max(0, ...[...cells.keys()].map(rowOf), ...anchors.map((a) => a.row))
-    const blocks: Block[] = hdr.map((lo, k) => {
-      const hi = k + 1 < hdr.length ? hdr[k + 1] - 1 : last
-      let name = ''
-      for (let r = lo + 1; r <= hi && !name; r++) name = (cells.get(`${r},2`)?.text ?? '').trim()
-      let imgs = anchors.filter((a) => a.row >= lo && a.row <= hi).length
-      for (const [k2, c] of cells) {
-        const r = rowOf(k2)
-        if (c.vm && r >= lo && r <= hi) imgs++
-      }
-      return { lo, hi, name, imgs }
-    })
-
-    sheets.push({
-      name: unx(rawName),
-      rawName,
-      rid,
-      part,
-      xml,
-      cells,
-      merges,
-      widths,
-      anchors,
-      blocks,
-    })
+    const name = unx(rawName)
+    const blocks = findBlocks({ name, cells, anchors }, split)
+    sheets.push({ name, rawName, rid, part, xml, cells, merges, widths, anchors, blocks })
   }
   return { zip, rels, wb, wbrels, sheets, vm2rid, richMedia }
 }
+
+// ---------- divisão em telas ----------
+export const DEFAULT_SPLIT: SplitOptions = {
+  mode: 'marker',
+  marker: 'TELA',
+  markerCol: 'A',
+  nameCol: 'B',
+}
+
+const isCol = (c: string) => /^[A-Z]{1,3}$/.test(c)
+
+/**
+ * Acha as telas de uma aba. Por marcador: cada linha com o marcador na coluna escolhida abre uma
+ * tela, que vai até a linha anterior ao próximo marcador; o nome vem do 1º valor não vazio da
+ * coluna de nome. Por aba: a aba inteira é uma tela, com a 1ª linha como cabeçalho.
+ */
+export function findBlocks(
+  sh: Pick<Sheet, 'name' | 'cells' | 'anchors'>,
+  split: SplitOptions = DEFAULT_SPLIT,
+): Block[] {
+  const rowOf = (k: string) => +k.split(',')[0]
+  // laços em vez de Math.max(...): abas grandes estouram o limite de argumentos
+  let first = Infinity
+  let last = 0
+  for (const k of sh.cells.keys()) {
+    const r = rowOf(k)
+    if (r < first) first = r
+    if (r > last) last = r
+  }
+  for (const a of sh.anchors) {
+    if (a.row < first) first = a.row
+    if (a.row > last) last = a.row
+  }
+  const countImgs = (lo: number, hi: number) => {
+    let n = sh.anchors.filter((a) => a.row >= lo && a.row <= hi).length
+    for (const [k, c] of sh.cells) {
+      const r = rowOf(k)
+      if (c.vm && r >= lo && r <= hi) n++
+    }
+    return n
+  }
+
+  if (split.mode === 'sheet') {
+    return last ? [{ lo: first, hi: last, name: sh.name, imgs: countImgs(first, last) }] : []
+  }
+
+  const marker = split.marker.trim().toLocaleLowerCase()
+  if (!marker || !isCol(split.markerCol) || !isCol(split.nameCol)) return []
+  const mc = col2n(split.markerCol)
+  const nc = col2n(split.nameCol)
+  const hdr = [...sh.cells]
+    .filter(([k, c]) => k.endsWith(`,${mc}`) && c.text.trim().toLocaleLowerCase() === marker)
+    .map(([k]) => rowOf(k))
+    .sort((a, b) => a - b)
+  return hdr.map((lo, k) => {
+    const hi = k + 1 < hdr.length ? hdr[k + 1] - 1 : last
+    let name = ''
+    for (let r = lo + 1; r <= hi && !name; r++)
+      name = (sh.cells.get(`${r},${nc}`)?.text ?? '').trim()
+    return { lo, hi, name, imgs: countImgs(lo, hi) }
+  })
+}
+
+/** Refaz a divisão sem reler o arquivo. */
+export const resplit = (book: Book, split: SplitOptions): Book => ({
+  ...book,
+  sheets: book.sheets.map((sh) => ({ ...sh, blocks: findBlocks(sh, split) })),
+})
 
 // ---------- gera o .xlsx de uma tela ----------
 type Range = [col1: string, row1: number, col2: string, row2: number]
@@ -295,7 +347,6 @@ export async function buildXlsx(book: Book, sh: Sheet, lo: number, hi: number): 
   })
 
   const srels = await rels(sh.part)
-  const keepS = new Set<string>()
   x = x.replace(/<hyperlinks>[\s\S]*?<\/hyperlinks>/g, (m: string) => {
     const keep: string[] = []
     for (const [h] of m.matchAll(/<hyperlink\b[^>]*\/>/g)) {
@@ -303,14 +354,12 @@ export async function buildXlsx(book: Book, sh: Sheet, lo: number, hi: number): 
       const [, col, dollar, row] = must(ref.match(/^(\$?[A-Z]+)(\$?)(\d+)$/), 'hyperlink')
       if (!dollar && (+row < lo || +row > hi)) continue
       keep.push(h.replace(/ref="[^"]+"/, () => `ref="${col}${dollar}${dollar ? row : +row - off}"`))
-      for (const [, id] of h.matchAll(RID)) keepS.add(id)
     }
     return keep.length ? `<hyperlinks>${keep.join('')}</hyperlinks>` : ''
   })
 
   const media = new Set<string>()
   for (const [, drid] of x.matchAll(/<drawing r:id="([^"]+)"/g)) {
-    keepS.add(drid)
     const dpart = resolve(sh.part, relTarget(must(srels[drid], 'drawing')))
     const drels = await rels(dpart)
     const used = new Set<string>()
@@ -334,6 +383,13 @@ export async function buildXlsx(book: Book, sh: Sheet, lo: number, hi: number): 
     for (const t of kept)
       if (!t.includes('TargetMode="External"')) media.add(resolve(dpart, relTarget(t)))
   }
+  // comentários e tabelas guardam referências a células em partes próprias, que não são
+  // recortadas: saem do arquivo gerado para não deixar referência quebrada
+  x = x
+    .replace(/<legacyDrawing(?:HF)?\b[^>]*\/>/g, '')
+    .replace(/<tableParts\b[^>]*?(?:\/>|>[\s\S]*?<\/tableParts>)/g, '')
+  // mantém só os relacionamentos que o XML final ainda usa (links, desenho, impressão…)
+  const keepS = new Set([...x.matchAll(RID)].map(([, id]) => id))
   files.set(sh.part, x)
   files.set(
     relsPath(sh.part),
