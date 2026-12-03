@@ -4,7 +4,7 @@ Guia para agentes de código neste repositório. Leia antes de alterar qualquer 
 
 ## O que é
 
-**Vitrine**: visualizador de planilhas .xlsx grandes (.xlsx de ~270 MB, 99% imagens PNG 4K).
+**Vitrine**: visualizador de planilhas .xlsx grandes (centenas de MB, quase tudo imagens PNG 4K).
 Roda 100% no navegador: o arquivo é lido localmente e nunca é enviado a lugar nenhum. Mostra cada
 tela com seus dados e imagens e baixa um .xlsx só daquela tela.
 
@@ -99,7 +99,7 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
 ## Testes
 
 - `src/lib/*.test.ts` usam planilhas sintéticas montadas em memória com `makeZip`. Não versione
-  planilhas reais: tem dados internos e 270 MB.
+  planilhas reais: podem ter dados internos e centenas de MB.
 - Mudança em `xlsx.ts` ou `zip.ts`: além dos testes, confira com o arquivo real que os 90 .xlsx
   gerados continuam corretos (mesmas partes e mesmo conteúdo da versão anterior, contagem de
   células e imagens por aba e abertura no LibreOffice).

@@ -78,7 +78,7 @@ describe('styles', () => {
 
 describe('cellColors', () => {
   it('troca texto sem contraste por preto ou branco', () => {
-    // vermelho-escuro sobre vermelho, como na planilha
+    // vermelho-escuro sobre vermelho
     const c = cellColors({ bg: '#FF0000', color: '#C00000' })
     expect(c.fg).toBe('#000000')
     expect(contrast(c.fgDark!, c.bgDark!)).toBeGreaterThanOrEqual(3)

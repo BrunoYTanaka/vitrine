@@ -74,7 +74,7 @@ function color(tag: string | undefined, theme: string[]): string | undefined {
   const attr = (n: string) => tag.match(new RegExp(`\\b${n}="([^"]+)"`))?.[1]
   const rgb = attr('rgb')
   const th = attr('theme')
-  // shortcut: cores "indexed" (paleta legada) são ignoradas; a planilha só usa a 64 (automática)
+  // shortcut: cores "indexed" (paleta legada) são ignoradas; planilhas comuns só usam a 64 (automática)
   const base = rgb ? rgb.slice(-6).toUpperCase() : th !== undefined ? theme[+th] : undefined
   return base && `#${applyTint(base, +(attr('tint') ?? 0))}`
 }
@@ -152,7 +152,7 @@ export function parseCondRules(xml: string): CondRule[] {
     for (const [rule] of body.matchAll(/<cfRule\b[\s\S]*?(?:<\/cfRule>|\/>)/g)) {
       const attr = (n: string) => rule.match(new RegExp(`\\b${n}="([^"]+)"`))?.[1]
       const dxf = attr('dxfId')
-      // shortcut: só "cellIs" (o único tipo na planilha); expressões, escalas de cor e barras ficam de fora
+      // shortcut: só "cellIs" (o mais comum); expressões, escalas de cor e barras ficam de fora
       if (attr('type') !== 'cellIs' || dxf === undefined) continue
       const formulas = [...rule.matchAll(/<formula>([\s\S]*?)<\/formula>/g)].map((m) => m[1])
       rules.push({

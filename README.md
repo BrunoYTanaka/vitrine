@@ -2,8 +2,7 @@
 
 Visualizador de planilhas .xlsx, tela por tela.
 
-Abre uma planilha (.xlsx) no navegador, mostra cada tela com seus dados e
-imagens e baixa um .xlsx só da tela escolhida. O arquivo é lido localmente e não sai do
+Abre uma planilha (.xlsx) no navegador, mostra cada tela com seus dados e imagens e baixa um .xlsx só da tela escolhida. O arquivo é lido localmente e não sai do
 computador.
 
 Por padrão, uma tela começa em cada linha com `TELA` na coluna A e vai até a linha anterior
