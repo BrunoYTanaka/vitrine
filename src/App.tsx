@@ -79,7 +79,8 @@ export default function App() {
     [screens.length],
   )
 
-  // atalhos: Ctrl/⌘+K ou "/" abrem a busca; ← e → trocam de tela (fora de campos de texto)
+  // atalhos: Ctrl/⌘+K ou "/" abrem a busca; Shift+← e Shift+→ trocam de tela (fora de campos de texto).
+  // Seta sozinha fica para a rolagem.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!screens.length || e.defaultPrevented) return
@@ -95,8 +96,13 @@ export default function App() {
       if (e.key === '/') {
         e.preventDefault()
         setSearching(true)
-      } else if (e.key === 'ArrowLeft') go(pos - 1)
-      else if (e.key === 'ArrowRight') go(pos + 1)
+      } else if (e.shiftKey && e.key === 'ArrowLeft') {
+        e.preventDefault()
+        go(pos - 1)
+      } else if (e.shiftKey && e.key === 'ArrowRight') {
+        e.preventDefault()
+        go(pos + 1)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

@@ -33,7 +33,7 @@ Antes de concluir uma tarefa, rode `typecheck`, `lint`, `test` e `build`. O Husk
   .xlsx de uma tela).
 - `src/lib/grid.ts`: monta a grade exibida (mesclagens, imagens na célula certa).
 - `src/lib/search.ts`: índice e busca global (títulos de tela e texto de células, sem acento e
-  sem caixa). Atalhos em `App.tsx`: Ctrl/⌘+K ou `/` abrem a busca, ← → trocam de tela.
+  sem caixa). Atalhos em `App.tsx`: Ctrl/⌘+K ou `/` abrem a busca, Shift+← / Shift+→ trocam de tela (seta sozinha rola a página).
 - `src/lib/types.ts`: tipos do domínio (`Book`, `Sheet`, `Block`, `Cell`…).
 - `src/components/`: interface. `ui.ts` guarda as classes Tailwind compartilhadas (botões,
   selects, texto secundário).

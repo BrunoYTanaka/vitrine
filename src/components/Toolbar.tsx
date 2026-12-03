@@ -76,9 +76,9 @@ export default function Toolbar({
             className={iconButton}
             disabled={pos === 0}
             onClick={() => onPos(pos - 1)}
-            title="Tela anterior (←)"
+            title="Tela anterior (Shift+←)"
             aria-label="Tela anterior"
-            aria-keyshortcuts="ArrowLeft"
+            aria-keyshortcuts="Shift+ArrowLeft"
           >
             <Icon name="left" />
           </button>
@@ -87,9 +87,9 @@ export default function Toolbar({
             className={iconButton}
             disabled={pos === screens.length - 1}
             onClick={() => onPos(pos + 1)}
-            title="Próxima tela (→)"
+            title="Próxima tela (Shift+→)"
             aria-label="Próxima tela"
-            aria-keyshortcuts="ArrowRight"
+            aria-keyshortcuts="Shift+ArrowRight"
           >
             <Icon name="right" />
           </button>
